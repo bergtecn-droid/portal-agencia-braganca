@@ -1,0 +1,13 @@
+{
+  "name": "portal-agencia-braganca",
+  "version": "1.0.0",
+  "description": "Portal de notícias Agência Bragança PA — com painel de administração, rádio ao vivo, patrocinadores e galeria de fotos. Zero dependências externas.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}
