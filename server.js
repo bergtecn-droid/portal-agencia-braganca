@@ -1,0 +1,166 @@
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const pub = require('./routes/public');
+const admin = require('./routes/admin');
+
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
+const ROOT = __dirname;
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const UPLOADS_DIR = path.join(ROOT, 'uploads');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
+};
+
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, headers);
+  res.end(body);
+}
+
+function sendHtml(res, status, html) {
+  send(res, status, html, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+}
+
+function serveStatic(res, baseDir, relPath, cacheable = true) {
+  const safe = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
+  const full = path.join(baseDir, safe);
+  if (!full.startsWith(baseDir)) return send(res, 403, 'Forbidden');
+  let stat;
+  try {
+    stat = fs.statSync(full);
+  } catch {
+    return false;
+  }
+  if (!stat.isFile()) return false;
+  const ext = path.extname(full).toLowerCase();
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Content-Length': stat.size,
+    'Cache-Control': cacheable ? 'public, max-age=3600' : 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  fs.createReadStream(full).pipe(res);
+  return true;
+}
+
+const server = http.createServer(async (req, res) => {
+  let url;
+  try {
+    url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    return send(res, 400, 'Bad Request');
+  }
+  const pathname = decodeURIComponent(url.pathname);
+
+  try {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      return send(res, 405, 'Method Not Allowed', { Allow: 'GET, POST' });
+    }
+
+    if (pathname.startsWith('/css/') || pathname.startsWith('/js/') || pathname.startsWith('/img/')) {
+      if (serveStatic(res, PUBLIC_DIR, pathname.slice(1))) return;
+      return send(res, 404, 'Not Found');
+    }
+    if (pathname.startsWith('/uploads/')) {
+      if (serveStatic(res, UPLOADS_DIR, pathname.slice('/uploads/'.length))) return;
+      return send(res, 404, 'Not Found');
+    }
+    if (pathname === '/favicon.ico') {
+      if (serveStatic(res, path.join(PUBLIC_DIR, 'img'), 'favicon.svg')) return;
+      return send(res, 404, 'Not Found');
+    }
+
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      return await handleAdmin(req, res, pathname, url);
+    }
+
+    if (req.method === 'POST') return send(res, 405, 'Method Not Allowed');
+
+    if (pathname === '/' || pathname === '') return sendHtml(res, 200, pub.home());
+    if (pathname === '/galeria') {
+      const page = pub.gallery();
+      return sendHtml(res, page.status, page.html);
+    }
+    if (pathname === '/buscar') {
+      const page = pub.search(url.searchParams.get('q'));
+      return sendHtml(res, page.status, page.html);
+    }
+    if (pathname.startsWith('/noticia/')) {
+      const page = pub.article(pathname.slice('/noticia/'.length));
+      return sendHtml(res, page.status, page.html);
+    }
+    if (pathname.startsWith('/editoria/')) {
+      const page = pub.categoryPage(pathname.slice('/editoria/'.length));
+      return sendHtml(res, page.status, page.html);
+    }
+
+    const page = pub.notFound();
+    return sendHtml(res, 404, page.html);
+  } catch (err) {
+    console.error(`[erro] ${req.method} ${pathname}:`, err);
+    if (!res.headersSent) {
+      const page = pub.notFound();
+      return sendHtml(res, 500, page.html.replace('404', 'Erro interno'));
+    }
+    res.end();
+  }
+});
+
+async function handleAdmin(req, res, pathname, url) {
+  if (pathname === '/admin/login' && req.method === 'POST') return admin.login(req, res);
+  if (pathname === '/admin/logout' && req.method === 'POST') return admin.logout(req, res, [], url);
+
+  const map = {
+    '^/admin$': { h: 'dashboard', m: 'GET' },
+    '^/admin/noticias$': { h: ['newsList', 'newsCreate'], m: ['GET', 'POST'] },
+    '^/admin/noticias/nova$': { h: 'newsNew', m: 'GET' },
+    '^/admin/noticias/(\\d+)/editar$': { h: ['newsEdit', 'newsUpdate'], m: ['GET', 'POST'] },
+    '^/admin/noticias/(\\d+)/excluir$': { h: 'newsDelete', m: 'POST' },
+    '^/admin/editorias$': { h: ['categoriesList', 'categoriesCreate'], m: ['GET', 'POST'] },
+    '^/admin/editorias/(\\d+)/excluir$': { h: 'categoriesDelete', m: 'POST' },
+    '^/admin/patrocinadores$': { h: ['sponsorsList', 'sponsorsCreate'], m: ['GET', 'POST'] },
+    '^/admin/patrocinadores/(\\d+)/editar$': { h: ['sponsorEdit', 'sponsorUpdate'], m: ['GET', 'POST'] },
+    '^/admin/patrocinadores/(\\d+)/excluir$': { h: 'sponsorDelete', m: 'POST' },
+    '^/admin/galeria$': { h: ['galleryList', 'galleryCreate'], m: ['GET', 'POST'] },
+    '^/admin/galeria/(\\d+)/excluir$': { h: 'galleryDelete', m: 'POST' },
+    '^/admin/radio$': { h: ['radioPage', 'radioSave'], m: ['GET', 'POST'] },
+    '^/admin/config$': { h: ['settingsPage', 'settingsSave'], m: ['GET', 'POST'] },
+    '^/admin/config/senha$': { h: 'passwordChange', m: 'POST' },
+  };
+
+  for (const [pattern, route] of Object.entries(map)) {
+    const match = new RegExp(`^${pattern}$`).exec(pathname);
+    if (!match) continue;
+    const methods = Array.isArray(route.m) ? route.m : [route.m];
+    const idx = methods.indexOf(req.method);
+    if (idx === -1) return send(res, 405, 'Method Not Allowed', { Allow: methods.join(', ') });
+    const handlerName = Array.isArray(route.h) ? route.h[idx] : route.h;
+    const params = match.slice(1);
+    return await admin[handlerName](req, res, params, url);
+  }
+
+  const page = pub.notFound();
+  return sendHtml(res, 404, page.html);
+}
+
+server.listen(PORT, HOST, () => {
+  console.log(`✅ Portal Agência Bragança no ar: http://localhost:${PORT}`);
+  console.log(`   Painel administrativo:    http://localhost:${PORT}/admin`);
+});
