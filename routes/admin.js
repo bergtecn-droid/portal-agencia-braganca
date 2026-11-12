@@ -368,6 +368,9 @@ const handlers = {
     const c = ctx(req);
     const settings = {
       site_name: getSetting('site_name'),
+      site_logo: getSetting('site_logo'),
+      theme_primary: getSetting('theme_primary') || '#c4170c',
+      theme_dark: getSetting('theme_dark') || '#9a120a',
       site_slogan: getSetting('site_slogan'),
       about: getSetting('about'),
       instagram: getSetting('instagram'),
@@ -380,9 +383,18 @@ const handlers = {
 
   async settingsSave(req, res) {
     const c = ctx(req);
-    const fields = req.__body.fields;
+    const { fields, files } = req.__body;
     setSetting('site_name', String(fields.site_name || '').trim().slice(0, 80) || 'Agência Bragança');
+    if (String(fields.remove_logo || '') === '1') {
+      setSetting('site_logo', '');
+    } else if (files && files.logo) {
+      const uploaded = saveUpload(files.logo, UPLOADS_DIR);
+      if (uploaded) setSetting('site_logo', uploaded);
+    }
     setSetting('site_slogan', String(fields.site_slogan || '').trim().slice(0, 140));
+    const hexColor = (v) => (/^#[0-9a-fA-F]{6}$/.test(String(v || '').trim()) ? String(v).trim().toLowerCase() : '');
+    setSetting('theme_primary', hexColor(fields.theme_primary));
+    setSetting('theme_dark', hexColor(fields.theme_dark));
     setSetting('about', String(fields.about || '').trim().slice(0, 600));
     setSetting('instagram', String(fields.instagram || '').trim().slice(0, 200));
     setSetting('facebook', String(fields.facebook || '').trim().slice(0, 200));
