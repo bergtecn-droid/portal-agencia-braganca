@@ -6,6 +6,7 @@ const views = require('../lib/views');
 function getSettings() {
   return {
     site_name: getSetting('site_name'),
+    site_logo: getSetting('site_logo'),
     site_slogan: getSetting('site_slogan'),
     radio_enabled: getSetting('radio_enabled', '0'),
     radio_name: getSetting('radio_name'),
