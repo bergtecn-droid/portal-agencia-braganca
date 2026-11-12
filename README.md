@@ -65,6 +65,8 @@ node server.js   # ou use pm2: npm i -g pm2 && pm2 start server.js --name portal
 Aponte o Nginx do domínio para a porta 3000.
 
 > 💾 Os dados (notícias, fotos, patrocinadores) ficam no banco `data/portal.db` e na pasta `uploads/` — **faça backup dessas pastas**.
+>
+> Em serviços com disco persistente em outro caminho (ex.: Render pago), defina as variáveis de ambiente `DATA_DIR` (pasta do banco) e `UPLOADS_DIR` (pasta das imagens) apontando para o disco montado, ex.: `DATA_DIR=/var/data/data` e `UPLOADS_DIR=/var/data/uploads`.
 
 ---
 

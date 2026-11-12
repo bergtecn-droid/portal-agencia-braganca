@@ -11,7 +11,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const UPLOADS_DIR = path.join(ROOT, 'uploads');
+const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(ROOT, 'uploads');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
