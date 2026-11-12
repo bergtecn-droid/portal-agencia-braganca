@@ -7,6 +7,8 @@ function getSettings() {
   return {
     site_name: getSetting('site_name'),
     site_logo: getSetting('site_logo'),
+    theme_primary: getSetting('theme_primary'),
+    theme_dark: getSetting('theme_dark'),
     site_slogan: getSetting('site_slogan'),
     radio_enabled: getSetting('radio_enabled', '0'),
     radio_name: getSetting('radio_name'),
@@ -42,7 +44,7 @@ function home() {
   return views.home(settings, categories, { hero, secondary, latest, mostRead, sponsors, photos });
 }
 
-function article(slug) {
+function article(slug, origin = '') {
   const settings = getSettings();
   const categories = getCategories();
   const item = db.prepare(
@@ -55,7 +57,11 @@ function article(slug) {
   const related = db.prepare(
     `${BASE_SELECT} AND n.id != ? AND (n.category_id = ? OR ? IS NULL) ORDER BY n.created_at DESC LIMIT 3`
   ).all(item.id, item.category_id, item.category_id);
-  return { status: 200, html: views.article(settings, categories, item, related) };
+  const shareUrl = `${origin}/noticia/${item.slug}`;
+  const ogImage = item.image
+    ? (item.image.startsWith('http') ? item.image : `${origin}${item.image}`)
+    : `${origin}/img/placeholder.svg`;
+  return { status: 200, html: views.article(settings, categories, item, related, { shareUrl, ogImage }) };
 }
 
 function categoryPage(slug) {
