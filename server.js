@@ -164,6 +164,6 @@ async function handleAdmin(req, res, pathname, url) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`\u2705 Portal Ag\u00eancia Bragan\u00e7a no ar: http://localhost:${PORT}`);
+  console.log(`✅ Portal Agência Bragança no ar: http://localhost:${PORT}`);
   console.log(`   Painel administrativo:    http://localhost:${PORT}/admin`);
 });
