@@ -25,6 +25,14 @@ a { color: var(--red); }
 }
 .admin-brand { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 15px; }
 .admin-brand strong { font-weight: 700; }
+.brand-logo {
+  height: 30px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+  display: block;
+}
+.brand-logo.big { width: 60px; height: 60px; margin: 0 auto 12px; }
 .brand-badge {
   background: var(--red); color: #fff; font-weight: 800; font-size: 15px;
   width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
