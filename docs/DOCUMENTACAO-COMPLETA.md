@@ -17,12 +17,20 @@ Funcionalidades entregues:
 |---|---|---|
 | 1 | Capa dinâmica estilo G1 (manchete, secundárias, últimas notícias, mais lidas) | Página inicial `/` |
 | 2 | Painel de administração (publicar/editar/excluir notícias e editorias) | `/admin` |
-| 3 | Rádio ao vivo (player fixo com play/pause e volume, URL trocável pelo painel) | Barra do portal + Painel → Rádio |
-| 4 | Patrocinadores editáveis (logos, links e ordem pelo painel) | Capa + Painel → Patrocinadores |
-| 5 | Galeria de fotos (upload de imagens pelo painel) | Capa + Painel |
-| 6 | Busca de notícias | `/busca?q=` |
-| 7 | Compartilhamento no WhatsApp e Facebook | Página de cada notícia |
-| 8 | 100% responsivo (celular, tablet, desktop) | Todos os dispositivos |
+| 3 | Logomarca editável (upload pelo painel; topo, rodapé e favicon; sem logo, usa as iniciais do nome) | Painel → Configurações → Identidade |
+| 4 | Cores e temas editáveis (temas prontos: Verde Bragança/PA, Natal, Azul, Roxo, Laranja; ou cores personalizadas) | Painel → Configurações → Aparência |
+| 5 | Compartilhamento com preview (Open Graph: card com foto, título e link no WhatsApp/Facebook) | Página de cada notícia |
+| 6 | Rádio ao vivo (player fixo com play/pause e volume, URL trocável pelo painel) | Barra do portal + Painel → Rádio |
+| 7 | Patrocinadores editáveis (logos, links e ordem pelo painel) | Capa + Painel → Patrocinadores |
+| 8 | Galeria de fotos (upload de imagens pelo painel) | Capa + Painel |
+| 9 | Busca de notícias | `/busca?q=` |
+| 10 | Compartilhamento no WhatsApp e Facebook | Página de cada notícia |
+| 11 | 100% responsivo (celular, tablet, desktop) | Todos os dispositivos |
+
+> 💡 **Revenda / white-label:** nome, slogan, logomarca, rádio, patrocinadores,
+> redes sociais e texto institucional são 100% editáveis pelo painel. Para
+> atender outro cliente, basta trocar a identidade em **Configurações** —
+> sem mexer em código.
 
 ---
 
