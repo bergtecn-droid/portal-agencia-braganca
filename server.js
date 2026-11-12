@@ -12,6 +12,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(ROOT, 'uploads');
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -163,6 +164,6 @@ async function handleAdmin(req, res, pathname, url) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`✅ Portal Agência Bragança no ar: http://localhost:${PORT}`);
+  console.log(`\u2705 Portal Ag\u00eancia Bragan\u00e7a no ar: http://localhost:${PORT}`);
   console.log(`   Painel administrativo:    http://localhost:${PORT}/admin`);
 });
