@@ -4,6 +4,9 @@ Portal de notícias completo para **Bragança/PA e região**, inspirado no layou
 
 - ✅ **Capa dinâmica estilo G1** — manchete principal em destaque, notícias secundárias, "Últimas notícias" em tempo real e "Mais lidas"
 - ✅ **Painel de administração** (`/admin`) — o dono publica/edita/exclui notícias e editorias (abas) sem mexer em código
+- ✅ **Logomarca editável** — envie a logo pelo painel (Configurações) e ela aparece no topo, no rodapé e no ícone da aba; sem logo, o portal usa as iniciais do nome automaticamente
+- ✅ **Cores e temas editáveis** — painel de Aparência nas Configurações: temas prontos (Verde Bragança/PA, Natal, Azul, Roxo, Laranja) ou cores personalizadas
+- ✅ **Compartilhamento com preview** — notícias compartilhadas no WhatsApp/Facebook mostram card com foto, título e link do portal (Open Graph)
 - ✅ **Rádio ao vivo** — player fixo com play/pause e volume; a URL do streaming é trocada pelo painel em segundos
 - ✅ **Patrocinadores editáveis** — logos, links e ordem, tudo pelo painel
 - ✅ **Galeria de fotos** — envio de imagens pelo painel
@@ -39,7 +42,7 @@ Painel: `http://localhost:3000/admin`
 
 A URL já vem com um streaming de teste configurado. Para a Rádio Bragança PA (radiobragancapa.com.br), solicite o link direto do streaming à emissora e cole no painel.
 
-## ✏️ Publicando uma notícia
+## ✍️ Publicando uma notícia
 
 Painel → **Notícias → + Nova notícia**: título, editoria, subtítulo, texto e imagem (JPG/PNG/WEBP/SVG até 8 MB). Marque **⭐ Destaque na capa** para a manchete principal e **Publicada** para ir ao ar. Marque **Publicada** desmarcada salva como rascunho.
 
