@@ -103,7 +103,9 @@ const server = http.createServer(async (req, res) => {
       return sendHtml(res, page.status, page.html);
     }
     if (pathname.startsWith('/noticia/')) {
-      const page = pub.article(pathname.slice('/noticia/'.length));
+      const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+      const origin = `${proto}://${req.headers.host || 'localhost'}`;
+      const page = pub.article(pathname.slice('/noticia/'.length), origin);
       return sendHtml(res, page.status, page.html);
     }
     if (pathname.startsWith('/editoria/')) {
