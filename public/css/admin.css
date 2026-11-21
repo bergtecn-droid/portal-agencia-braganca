@@ -130,3 +130,41 @@ code { background: var(--light); padding: 2px 6px; border-radius: 4px; font-size
   .admin-user span { display: none; }
   table { font-size: 13px; }
 }
+
+/* ===== Fotos extras da matéria (painel) ===== */
+.current-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 10px 0 4px;
+}
+.photo-remove {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+.photo-remove img {
+  width: 96px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+.photo-remove small { font-size: 11.5px; color: var(--gray); white-space: nowrap; }
+.photo-remove label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.photo-remove:has(input:checked) { outline: 2px solid var(--red); outline-offset: 1px; }
+@media (max-width: 700px) {
+  .current-photos { gap: 8px; }
+  .photo-remove img { width: 80px; height: 58px; }
+}
