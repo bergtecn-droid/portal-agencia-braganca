@@ -7,12 +7,22 @@ const { db, hashPassword, verifyPassword, getSetting, setSetting, slugify, uniqu
 const { getCategories } = require('./public');
 const {
   esc, createSession, getSession, destroySession, sessionCookie, clearCookie,
-  readBody, parseUrlEncoded, parseMultipart, saveUpload,
+  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId,
 } = require('../lib/util');
 const av = require('../lib/admin-views');
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(__dirname, '..', 'uploads');
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+function savePhotos(raw) {
+  const list = raw === undefined ? [] : (Array.isArray(raw) ? raw : [raw]);
+  const out = [];
+  for (const f of list) {
+    const saved = saveUpload(f, UPLOADS_DIR);
+    if (saved) out.push(saved);
+  }
+  return out;
+}
 
 const flashStore = new Map();
 function setFlash(token, type, message) {
@@ -175,15 +185,17 @@ const handlers = {
       image = saveUpload(files.image, UPLOADS_DIR) || '';
       if (!image) return redirect(res, '/admin/noticias', { token: c.session.token, type: 'error', message: 'Arquivo de imagem inválido ou muito grande (máx. 8 MB).' });
     }
+    const video_url = youtubeId(fields.video_url) ? String(fields.video_url || '').trim() : '';
+    const photos = savePhotos(files.photos);
     const slug = uniqueSlug('news', slugify(title));
     db.prepare(`
-      INSERT INTO news (category_id, title, slug, subtitle, content, image, author, published, featured)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO news (category_id, title, slug, subtitle, content, image, video_url, photos, author, published, featured)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       fields.category_id ? Number(fields.category_id) : null,
       title, slug,
       String(fields.subtitle || '').trim(),
-      content, image,
+      content, image, video_url, JSON.stringify(photos),
       String(fields.author || 'Agência Bragança').trim() || 'Agência Bragança',
       fields.published === '1' ? 1 : 0,
       fields.featured === '1' ? 1 : 0
@@ -213,16 +225,28 @@ const handlers = {
       if (!uploaded) return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: 'Arquivo de imagem inválido ou muito grande (máx. 8 MB).' });
       image = uploaded;
     }
+    const video_url = Object.prototype.hasOwnProperty.call(fields, 'video_url')
+      ? (youtubeId(fields.video_url) ? String(fields.video_url || '').trim() : '')
+      : (existing.video_url || '').trim();
+    let photos = [];
+    try { photos = JSON.parse(existing.photos || '[]'); } catch { photos = []; }
+    if (!Array.isArray(photos)) photos = [];
+    if (fields.remove_photo !== undefined) {
+      const rm = (Array.isArray(fields.remove_photo) ? fields.remove_photo : [fields.remove_photo])
+        .map((x) => Number(x)).filter((n) => Number.isInteger(n));
+      photos = photos.filter((_, i) => !rm.includes(i));
+    }
+    photos = photos.concat(savePhotos(files.photos));
     const slug = fields.slug ? uniqueSlug('news', slugify(fields.slug), id) : uniqueSlug('news', slugify(title), id);
     db.prepare(`
-      UPDATE news SET category_id = ?, title = ?, slug = ?, subtitle = ?, content = ?, image = ?, author = ?, published = ?, featured = ?, updated_at = datetime('now')
+      UPDATE news SET category_id = ?, title = ?, slug = ?, subtitle = ?, content = ?, image = ?, video_url = ?, photos = ?, author = ?, published = ?, featured = ?, updated_at = datetime('now')
       WHERE id = ?
     `).run(
       fields.category_id ? Number(fields.category_id) : null,
       title, slug,
       String(fields.subtitle || '').trim(),
       sanitizeContent(fields.content || ''),
-      image,
+      image, video_url, JSON.stringify(photos),
       String(fields.author || 'Agência Bragança').trim() || 'Agência Bragança',
       fields.published === '1' ? 1 : 0,
       fields.featured === '1' ? 1 : 0,

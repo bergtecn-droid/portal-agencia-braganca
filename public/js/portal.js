@@ -79,3 +79,36 @@ if (bar) {
     audio.volume = volume.value / 100;
   });
 }
+
+// Galeria de fotos da matéria (visualizador simples)
+(function initArticleGallery() {
+  const thumbs = Array.from(document.querySelectorAll('.gallery-thumb'));
+  if (!thumbs.length) return;
+  const box = document.createElement('div');
+  box.id = 'galleryLightbox';
+  box.innerHTML = `
+    <button type="button" class="lb-btn lb-close" aria-label="Fechar">✕</button>
+    <button type="button" class="lb-btn lb-prev" aria-label="Anterior">‹</button>
+    <img src="" alt="Foto ampliada da matéria">
+    <button type="button" class="lb-btn lb-next" aria-label="Próxima">›</button>`;
+  document.body.appendChild(box);
+  const img = box.querySelector('img');
+  let current = 0;
+  const show = (i) => {
+    current = (i + thumbs.length) % thumbs.length;
+    img.src = thumbs[current].getAttribute('src');
+    box.classList.add('open');
+  };
+  const close = () => { box.classList.remove('open'); img.src = ''; };
+  thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+  box.querySelector('.lb-close').addEventListener('click', close);
+  box.querySelector('.lb-prev').addEventListener('click', () => show(current - 1));
+  box.querySelector('.lb-next').addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', (e) => {
+    if (!box.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(current - 1);
+    if (e.key === 'ArrowRight') show(current + 1);
+  });
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+})();
