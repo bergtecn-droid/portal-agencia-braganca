@@ -7,7 +7,7 @@ const { db, hashPassword, verifyPassword, getSetting, setSetting, slugify, uniqu
 const { getCategories } = require('./public');
 const {
   esc, createSession, getSession, destroySession, sessionCookie, clearCookie,
-  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId,
+  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId, videoEmbed,
 } = require('../lib/util');
 const av = require('../lib/admin-views');
 
@@ -146,6 +146,7 @@ const handlers = {
       drafts: db.prepare('SELECT COUNT(*) AS c FROM news WHERE published = 0').get().c,
       sponsors: db.prepare('SELECT COUNT(*) AS c FROM sponsors').get().c,
       photos: db.prepare('SELECT COUNT(*) AS c FROM gallery').get().c,
+      videos: db.prepare('SELECT COUNT(*) AS c FROM videos').get().c,
       views: db.prepare('SELECT COALESCE(SUM(views), 0) AS v FROM news').get().v,
     };
     const recent = db.prepare(`
@@ -185,7 +186,11 @@ const handlers = {
       image = saveUpload(files.image, UPLOADS_DIR) || '';
       if (!image) return redirect(res, '/admin/noticias', { token: c.session.token, type: 'error', message: 'Arquivo de imagem inválido ou muito grande (máx. 8 MB).' });
     }
-    const video_url = youtubeId(fields.video_url) ? String(fields.video_url || '').trim() : '';
+    const rawVideo = String(fields.video_url || '').trim();
+    if (rawVideo && !videoEmbed(rawVideo)) {
+      return redirect(res, '/admin/noticias/nova', { token: c.session.token, type: 'error', message: 'Link de vídeo não reconhecido. Use um link do YouTube, Vimeo, Facebook, TikTok ou Google Drive.' });
+    }
+    const video_url = rawVideo && videoEmbed(rawVideo) ? rawVideo : '';
     const photos = savePhotos(files.photos);
     const slug = uniqueSlug('news', slugify(title));
     db.prepare(`
@@ -225,9 +230,12 @@ const handlers = {
       if (!uploaded) return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: 'Arquivo de imagem inválido ou muito grande (máx. 8 MB).' });
       image = uploaded;
     }
-    const video_url = Object.prototype.hasOwnProperty.call(fields, 'video_url')
-      ? (youtubeId(fields.video_url) ? String(fields.video_url || '').trim() : '')
-      : (existing.video_url || '').trim();
+    const hasVideoField = Object.prototype.hasOwnProperty.call(fields, 'video_url');
+    const rawVideo = hasVideoField ? String(fields.video_url || '').trim() : String(existing.video_url || '').trim();
+    if (hasVideoField && rawVideo && !videoEmbed(rawVideo)) {
+      return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: 'Link de vídeo não reconhecido. Use um link do YouTube, Vimeo, Facebook, TikTok ou Google Drive.' });
+    }
+    const video_url = !hasVideoField || videoEmbed(rawVideo) ? rawVideo : '';
     let photos = [];
     try { photos = JSON.parse(existing.photos || '[]'); } catch { photos = []; }
     if (!Array.isArray(photos)) photos = [];
@@ -362,6 +370,29 @@ const handlers = {
     }
     db.prepare('DELETE FROM gallery WHERE id = ?').run(id);
     redirect(res, '/admin/galeria', { token: c.session.token, type: 'ok', message: 'Foto excluída.' });
+  },
+
+  videosList(req, res) {
+    const c = ctx(req);
+    const items = db.prepare('SELECT * FROM videos ORDER BY created_at DESC, id DESC').all();
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(av.videosPage(items, c.csrf));
+  },
+
+  videosCreate(req, res, params, url, c) {
+    const { fields } = req.__body;
+    const vUrl = String(fields.url || '').trim();
+    const title = String(fields.title || '').trim();
+    if (!vUrl) return redirect(res, '/admin/videos', { token: c.session.token, type: 'error', message: 'Cole o link do vídeo.' });
+    const meta = videoEmbed(vUrl);
+    if (!meta) return redirect(res, '/admin/videos', { token: c.session.token, type: 'error', message: 'Link de vídeo não reconhecido. Use um link do YouTube, Vimeo, Facebook, TikTok ou Google Drive.' });
+    db.prepare('INSERT INTO videos (title, url, provider) VALUES (?, ?, ?)').run(title, vUrl, meta.provider);
+    redirect(res, '/admin/videos', { token: c.session.token, type: 'ok', message: 'Vídeo adicionado à galeria!' });
+  },
+
+  videosDelete(req, res, params, url, c) {
+    db.prepare('DELETE FROM videos WHERE id = ?').run(Number(params[0]));
+    redirect(res, '/admin/videos', { token: c.session.token, type: 'ok', message: 'Vídeo excluído.' });
   },
 
   radioPage(req, res) {

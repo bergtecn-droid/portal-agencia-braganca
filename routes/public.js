@@ -98,4 +98,11 @@ function notFound() {
   return { status: 404, html: views.errorPage(settings, categories, 404, 'Página não encontrada.') };
 }
 
-module.exports = { getSettings, getCategories, home, article, categoryPage, search, gallery, notFound };
+function videos() {
+  const settings = getSettings();
+  const categories = getCategories();
+  const items = db.prepare('SELECT * FROM videos ORDER BY created_at DESC, id DESC LIMIT 60').all();
+  return { status: 200, html: views.videoGalleryPage(settings, categories, items) };
+}
+
+module.exports = { getSettings, getCategories, home, article, categoryPage, search, gallery, videos, notFound };
