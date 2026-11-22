@@ -99,6 +99,10 @@ const server = http.createServer(async (req, res) => {
       const page = pub.gallery();
       return sendHtml(res, page.status, page.html);
     }
+    if (pathname === '/videos') {
+      const page = pub.videos();
+      return sendHtml(res, page.status, page.html);
+    }
     if (pathname === '/buscar') {
       const page = pub.search(url.searchParams.get('q'));
       return sendHtml(res, page.status, page.html);
@@ -143,6 +147,8 @@ async function handleAdmin(req, res, pathname, url) {
     '^/admin/patrocinadores/(\\d+)/excluir$': { h: 'sponsorDelete', m: 'POST' },
     '^/admin/galeria$': { h: ['galleryList', 'galleryCreate'], m: ['GET', 'POST'] },
     '^/admin/galeria/(\\d+)/excluir$': { h: 'galleryDelete', m: 'POST' },
+    '^/admin/videos$': { h: ['videosList', 'videosCreate'], m: ['GET', 'POST'] },
+    '^/admin/videos/(\\d+)/excluir$': { h: 'videosDelete', m: 'POST' },
     '^/admin/radio$': { h: ['radioPage', 'radioSave'], m: ['GET', 'POST'] },
     '^/admin/config$': { h: ['settingsPage', 'settingsSave'], m: ['GET', 'POST'] },
     '^/admin/config/senha$': { h: 'passwordChange', m: 'POST' },
