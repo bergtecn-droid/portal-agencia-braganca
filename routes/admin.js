@@ -7,7 +7,7 @@ const { db, hashPassword, verifyPassword, getSetting, setSetting, slugify, uniqu
 const { getCategories } = require('./public');
 const {
   esc, createSession, getSession, destroySession, sessionCookie, clearCookie,
-  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId, videoEmbed,
+  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId, videoEmbed, uploadProblem,
 } = require('../lib/util');
 const av = require('../lib/admin-views');
 
@@ -27,7 +27,7 @@ function savePhotos(raw) {
 const flashStore = new Map();
 function setFlash(token, type, message) {
   flashStore.set(token, { type, message });
-  setTimeout(() => flashStore.delete(token), 15000).unref?.();
+  setTimeout(() => flashStore.delete(token), 75000).unref?.();
 }
 function takeFlash(token) {
   const f = flashStore.get(token);
@@ -83,7 +83,7 @@ function requireAuth(handler) {
 function redirect(res, location, flash) {
   if (flash) setFlash(flash.token, flash.type, flash.message);
   const headers = { Location: location };
-  if (flash) headers['Set-Cookie'] = `abp_flash=${flash.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=20`;
+  if (flash) headers['Set-Cookie'] = `abp_flash=${flash.token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=80`;
   res.writeHead(303, headers);
   res.end();
 }
@@ -183,14 +183,18 @@ const handlers = {
     if (!title || !content) return redirect(res, '/admin/noticias', { token: c.session.token, type: 'error', message: 'Título e conteúdo são obrigatórios.' });
     let image = '';
     if (files.image) {
+      const cProblem = uploadProblem(files.image);
+      if (cProblem) return redirect(res, '/admin/noticias/nova', { token: c.session.token, type: 'error', message: cProblem });
       image = saveUpload(files.image, UPLOADS_DIR) || '';
-      if (!image) return redirect(res, '/admin/noticias', { token: c.session.token, type: 'error', message: 'Arquivo de imagem inválido ou muito grande (máx. 8 MB).' });
     }
     const rawVideo = String(fields.video_url || '').trim();
     if (rawVideo && !videoEmbed(rawVideo)) {
       return redirect(res, '/admin/noticias/nova', { token: c.session.token, type: 'error', message: 'Link de vídeo não reconhecido. Use um link do YouTube, Vimeo, Facebook, TikTok ou Google Drive.' });
     }
     const video_url = rawVideo && videoEmbed(rawVideo) ? rawVideo : '';
+    const badPhoto = (Array.isArray(files.photos) ? files.photos : files.photos ? [files.photos] : [])
+      .map((f) => uploadProblem(f)).find(Boolean);
+    if (badPhoto) return redirect(res, '/admin/noticias/nova', { token: c.session.token, type: 'error', message: badPhoto });
     const photos = savePhotos(files.photos);
     const slug = uniqueSlug('news', slugify(title));
     db.prepare(`
@@ -226,9 +230,9 @@ const handlers = {
     if (!title) return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: 'O título é obrigatório.' });
     let image = existing.image;
     if (files.image) {
-      const uploaded = saveUpload(files.image, UPLOADS_DIR);
-      if (!uploaded) return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: 'Arquivo de imagem inválido ou muito grande (máx. 8 MB).' });
-      image = uploaded;
+      const cProblem = uploadProblem(files.image);
+      if (cProblem) return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: cProblem });
+      image = saveUpload(files.image, UPLOADS_DIR);
     }
     const hasVideoField = Object.prototype.hasOwnProperty.call(fields, 'video_url');
     const rawVideo = hasVideoField ? String(fields.video_url || '').trim() : String(existing.video_url || '').trim();
@@ -244,6 +248,9 @@ const handlers = {
         .map((x) => Number(x)).filter((n) => Number.isInteger(n));
       photos = photos.filter((_, i) => !rm.includes(i));
     }
+    const badPhoto2 = (Array.isArray(files.photos) ? files.photos : files.photos ? [files.photos] : [])
+      .map((f) => uploadProblem(f)).find(Boolean);
+    if (badPhoto2) return redirect(res, `/admin/noticias/${id}/editar`, { token: c.session.token, type: 'error', message: badPhoto2 });
     photos = photos.concat(savePhotos(files.photos));
     const slug = fields.slug ? uniqueSlug('news', slugify(fields.slug), id) : uniqueSlug('news', slugify(title), id);
     db.prepare(`
@@ -355,8 +362,10 @@ const handlers = {
     const c = ctx(req);
     const { fields, files } = req.__body;
     if (!files.image) return redirect(res, '/admin/galeria', { token: c.session.token, type: 'error', message: 'Selecione um arquivo de imagem.' });
+    const gProblem = uploadProblem(files.image);
+    if (gProblem) return redirect(res, '/admin/galeria', { token: c.session.token, type: 'error', message: gProblem });
     const image = saveUpload(files.image, UPLOADS_DIR);
-    if (!image) return redirect(res, '/admin/galeria', { token: c.session.token, type: 'error', message: 'Imagem inválida ou muito grande (máx. 8 MB).' });
+    if (!image) return redirect(res, '/admin/galeria', { token: c.session.token, type: 'error', message: 'Imagem inválida ou muito grande (máx. 15 MB).' });
     db.prepare('INSERT INTO gallery (title, image) VALUES (?, ?)').run(String(fields.title || '').trim(), image);
     redirect(res, '/admin/galeria', { token: c.session.token, type: 'ok', message: 'Foto enviada!' });
   },
