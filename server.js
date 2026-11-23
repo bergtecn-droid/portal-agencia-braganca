@@ -151,6 +151,7 @@ async function handleAdmin(req, res, pathname, url) {
     '^/admin/videos/(\\d+)/excluir$': { h: 'videosDelete', m: 'POST' },
     '^/admin/radio$': { h: ['radioPage', 'radioSave'], m: ['GET', 'POST'] },
     '^/admin/config$': { h: ['settingsPage', 'settingsSave'], m: ['GET', 'POST'] },
+    '^/admin/config/backup$': { h: 'backupDownload', m: 'GET' },
     '^/admin/config/senha$': { h: 'passwordChange', m: 'POST' },
   };
 

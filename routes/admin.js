@@ -7,7 +7,7 @@ const { db, hashPassword, verifyPassword, getSetting, setSetting, slugify, uniqu
 const { getCategories } = require('./public');
 const {
   esc, createSession, getSession, destroySession, sessionCookie, clearCookie,
-  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId, videoEmbed, uploadProblem,
+  readBody, parseUrlEncoded, parseMultipart, saveUpload, youtubeId, videoEmbed, uploadProblem, buildZip,
 } = require('../lib/util');
 const av = require('../lib/admin-views');
 
@@ -379,6 +379,31 @@ const handlers = {
     }
     db.prepare('DELETE FROM gallery WHERE id = ?').run(id);
     redirect(res, '/admin/galeria', { token: c.session.token, type: 'ok', message: 'Foto excluída.' });
+  },
+
+  backupDownload(req, res, params, url, c) {
+    const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+    const entries = [];
+    try { db.exec('PRAGMA wal_checkpoint(FULL);'); } catch {}
+    try { entries.push({ name: 'portal.db', data: fs.readFileSync(path.join(DATA_DIR, 'portal.db')) }); } catch {}
+    try {
+      for (const f of fs.readdirSync(UPLOADS_DIR)) {
+        try {
+          const full = path.join(UPLOADS_DIR, f);
+          if (fs.statSync(full).isFile()) entries.push({ name: `uploads/${f}`, data: fs.readFileSync(full) });
+        } catch {}
+      }
+    } catch {}
+    if (!entries.length) return redirect(res, '/admin/config', { token: c.session.token, type: 'error', message: 'Nada para copiar ainda (nenhum dado salvo).' });
+    const zip = buildZip(entries);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    res.writeHead(200, {
+      'Content-Type': 'application/zip',
+      'Content-Disposition': `attachment; filename="backup-portal-${stamp}.zip"`,
+      'Content-Length': zip.length,
+      'Cache-Control': 'no-store',
+    });
+    res.end(zip);
   },
 
   videosList(req, res) {
