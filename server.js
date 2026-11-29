@@ -32,6 +32,7 @@ function buildSitemap() {
     { loc: '/', changefreq: 'hourly', priority: '1.0' },
     { loc: '/galeria', changefreq: 'weekly', priority: '0.5' },
     { loc: '/videos', changefreq: 'weekly', priority: '0.5' },
+    { loc: '/anuncie', changefreq: 'weekly', priority: '0.6' },
   ];
   try {
     for (const c of db.prepare('SELECT slug FROM categories ORDER BY position, name').all()) {
@@ -151,6 +152,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/videos') {
       const page = pub.videos();
+      return sendHtml(res, page.status, page.html);
+    }
+    if (pathname === '/anuncie') {
+      const page = pub.anuncie();
       return sendHtml(res, page.status, page.html);
     }
     if (pathname === '/buscar') {

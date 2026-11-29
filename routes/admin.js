@@ -465,6 +465,10 @@ const handlers = {
       instagram: getSetting('instagram'),
       facebook: getSetting('facebook'),
       whatsapp: getSetting('whatsapp'),
+      ad_price_banner_topo: getSetting('ad_price_banner_topo'),
+      ad_price_banner_lateral: getSetting('ad_price_banner_lateral'),
+      ad_price_materia: getSetting('ad_price_materia'),
+      ad_price_social: getSetting('ad_price_social'),
     };
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(av.settingsPage(settings, c.csrf, c.user));
@@ -488,6 +492,10 @@ const handlers = {
     setSetting('instagram', String(fields.instagram || '').trim().slice(0, 200));
     setSetting('facebook', String(fields.facebook || '').trim().slice(0, 200));
     setSetting('whatsapp', String(fields.whatsapp || '').replace(/\D/g, '').slice(0, 20));
+    setSetting('ad_price_banner_topo', String(fields.ad_price_banner_topo || '').trim().slice(0, 60));
+    setSetting('ad_price_banner_lateral', String(fields.ad_price_banner_lateral || '').trim().slice(0, 60));
+    setSetting('ad_price_materia', String(fields.ad_price_materia || '').trim().slice(0, 60));
+    setSetting('ad_price_social', String(fields.ad_price_social || '').trim().slice(0, 60));
     redirect(res, '/admin/config', { token: c.session.token, type: 'ok', message: 'Configurações salvas!' });
   },
 

@@ -105,4 +105,25 @@ function videos() {
   return { status: 200, html: views.videoGalleryPage(settings, categories, items) };
 }
 
-module.exports = { getSettings, getCategories, home, article, categoryPage, search, gallery, videos, notFound };
+function anuncie() {
+  const settings = getSettings();
+  const categories = getCategories();
+  const stats = db.prepare(
+    `SELECT
+       (SELECT COALESCE(SUM(views), 0) FROM news WHERE published = 1) AS total_views,
+       (SELECT COUNT(*) FROM news WHERE published = 1) AS total_news,
+       (SELECT COUNT(*) FROM categories) AS total_categories`
+  ).get();
+  const sponsors = db.prepare('SELECT name, image, link FROM sponsors WHERE active = 1 ORDER BY position, id LIMIT 12').all();
+  const wa = String(settings.whatsapp || '').replace(/\D/g, '');
+  const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Olá! Quero anunciar no ${settings.site_name || 'portal'}.`)}` : '';
+  const plans = {
+    banner_topo: getSetting('ad_price_banner_topo'),
+    banner_lateral: getSetting('ad_price_banner_lateral'),
+    materia: getSetting('ad_price_materia'),
+    social: getSetting('ad_price_social'),
+  };
+  return { status: 200, html: views.advertisePage(settings, categories, { stats, sponsors, waLink, plans }) };
+}
+
+module.exports = { getSettings, getCategories, home, article, categoryPage, search, gallery, videos, anuncie, notFound };

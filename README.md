@@ -1,5 +1,7 @@
 # 📰 Portal Agência Bragança PA
 
+> **⭐ EDIÇÃO PREMIUM (branch `premium/edicao`)** — versão para revenda: marca genérica "Portal Premium" (troque o nome/logo/cores no painel para cada cliente) + página **"Anuncie aqui"** (`/anuncie`) com números reais do portal e preços editáveis no painel (Configurações → 💰 Anúncios). Para instalar para um cliente, baixe o ZIP desta branch, suba no servidor, acesse `/admin` e personalize.
+
 Portal de notícias completo para **Bragança/PA e região**, inspirado no layout do G1 (o portal líder do Brasil), com:
 
 - ✅ **Capa dinâmica estilo G1** — manchete principal em destaque, notícias secundárias, "Últimas notícias" em tempo real e "Mais lidas"
@@ -11,6 +13,7 @@ Portal de notícias completo para **Bragança/PA e região**, inspirado no layou
 - ✅ **Patrocinadores editáveis** — logos, links e ordem, tudo pelo painel
 - ✅ **Galeria de fotos** — envio de imagens pelo painel
 - ✅ **Busca**, compartilhamento (WhatsApp/Facebook), 100% responsivo (celular, tablet e desktop)
+- ✅ **Página "Anuncie aqui"** — mídia kit com estatísticas reais (visualizações, matérias, editorias), pacotes de anúncio com preços editáveis pelo painel e botão de contato no WhatsApp/Instagram
 - ✅ **Zero dependências** — não precisa de `npm install`; só Node.js 22+
 
 ---
