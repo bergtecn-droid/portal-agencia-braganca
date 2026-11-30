@@ -194,6 +194,7 @@ async function handleAdmin(req, res, pathname, url) {
     '^/admin/noticias$': { h: ['newsList', 'newsCreate'], m: ['GET', 'POST'] },
     '^/admin/noticias/nova$': { h: 'newsNew', m: 'GET' },
     '^/admin/noticias/(\\d+)/editar$': { h: ['newsEdit', 'newsUpdate'], m: ['GET', 'POST'] },
+    '^/admin/noticias/(\\d+)/divulgar$': { h: 'divulgacao', m: 'GET' },
     '^/admin/noticias/(\\d+)/excluir$': { h: 'newsDelete', m: 'POST' },
     '^/admin/editorias$': { h: ['categoriesList', 'categoriesCreate'], m: ['GET', 'POST'] },
     '^/admin/editorias/(\\d+)/excluir$': { h: 'categoriesDelete', m: 'POST' },
@@ -226,6 +227,6 @@ async function handleAdmin(req, res, pathname, url) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`✅ Portal Agência Bragança no ar: http://localhost:${PORT}`);
+  console.log(`✅ Portal Premium no ar: http://localhost:${PORT}`);
   console.log(`   Painel administrativo:    http://localhost:${PORT}/admin`);
 });

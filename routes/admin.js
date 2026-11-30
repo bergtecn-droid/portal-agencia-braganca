@@ -172,7 +172,7 @@ const handlers = {
   newsNew(req, res) {
     const c = ctx(req);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(av.newsForm({ category_id: null, published: 1, featured: 0, author: 'Agência Bragança' }, getCategories(), c.csrf));
+    res.end(av.newsForm({ category_id: null, published: 1, featured: 0, author: 'Redação' }, getCategories(), c.csrf));
   },
 
   async newsCreate(req, res) {
@@ -205,11 +205,35 @@ const handlers = {
       title, slug,
       String(fields.subtitle || '').trim(),
       content, image, video_url, JSON.stringify(photos),
-      String(fields.author || 'Agência Bragança').trim() || 'Agência Bragança',
+      String(fields.author || 'Redação').trim() || 'Redação',
       fields.published === '1' ? 1 : 0,
       fields.featured === '1' ? 1 : 0
     );
     redirect(res, '/admin/noticias', { token: c.session.token, type: 'ok', message: 'Notícia publicada com sucesso!' });
+  },
+
+  divulgacao(req, res, params) {
+    const c = ctx(req);
+    const item = db.prepare(`
+      SELECT n.*, c.name AS category_name FROM news n
+      LEFT JOIN categories c ON c.id = n.category_id
+      WHERE n.id = ?
+    `).get(Number(params[0]));
+    if (!item) return redirect(res, '/admin/noticias', { token: c.session.token, type: 'error', message: 'Notícia não encontrada.' });
+    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+    const origin = `${proto}://${req.headers.host || 'localhost'}`;
+    const url = `${origin}/noticia/${item.slug}`;
+    const siteName = getSetting('site_name') || 'Portal Premium';
+    const hashtags = `#Notícias #${siteName.replace(/[^\p{L}\p{N}]/gu, '')}`;
+    const parts = [`📢 ${item.title}`];
+    if (item.subtitle) parts.push(item.subtitle);
+    const excerpt = String(item.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+    if (excerpt) parts.push(excerpt + (String(item.content).replace(/<[^>]+>/g, ' ').length > 180 ? '…' : ''));
+    parts.push(`🔗 ${url}`);
+    parts.push(hashtags);
+    const caption = parts.filter(Boolean).join('\n\n');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(av.divulgacaoPage(item, { url, caption, origin }, c.csrf));
   },
 
   newsEdit(req, res, params) {
@@ -262,7 +286,7 @@ const handlers = {
       String(fields.subtitle || '').trim(),
       sanitizeContent(fields.content || ''),
       image, video_url, JSON.stringify(photos),
-      String(fields.author || 'Agência Bragança').trim() || 'Agência Bragança',
+      String(fields.author || 'Redação').trim() || 'Redação',
       fields.published === '1' ? 1 : 0,
       fields.featured === '1' ? 1 : 0,
       id
@@ -477,7 +501,7 @@ const handlers = {
   async settingsSave(req, res) {
     const c = ctx(req);
     const { fields, files } = req.__body;
-    setSetting('site_name', String(fields.site_name || '').trim().slice(0, 80) || 'Agência Bragança');
+    setSetting('site_name', String(fields.site_name || '').trim().slice(0, 80) || 'Portal Premium');
     if (String(fields.remove_logo || '') === '1') {
       setSetting('site_logo', '');
     } else if (files && files.logo) {
