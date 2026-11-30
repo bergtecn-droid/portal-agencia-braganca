@@ -6,6 +6,8 @@ const path = require('node:path');
 
 const pub = require('./routes/public');
 const admin = require('./routes/admin');
+const { db, getSetting } = require('./lib/db');
+const { esc } = require('./lib/util');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -13,6 +15,41 @@ const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(ROOT, 'uploads');
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+const SITE_URL = process.env.SITE_URL || 'https://www.agenciabragancapa.com.br';
+
+function xmlEscape(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildSitemap() {
+  const urls = [
+    { loc: '/', changefreq: 'hourly', priority: '1.0' },
+    { loc: '/galeria', changefreq: 'weekly', priority: '0.5' },
+    { loc: '/videos', changefreq: 'weekly', priority: '0.5' },
+    { loc: '/anuncie', changefreq: 'weekly', priority: '0.6' },
+  ];
+  try {
+    for (const c of db.prepare('SELECT slug FROM categories ORDER BY position, name').all()) {
+      urls.push({ loc: `/editoria/${c.slug}`, changefreq: 'daily', priority: '0.7' });
+    }
+    for (const n of db.prepare('SELECT slug, updated_at FROM news WHERE published = 1 ORDER BY created_at DESC').all()) {
+      const lastmod = n.updated_at ? new Date(String(n.updated_at).replace(' ', 'T')).toISOString().slice(0, 10) : '';
+      urls.push({ loc: `/noticia/${n.slug}`, changefreq: 'weekly', priority: '0.8', lastmod });
+    }
+  } catch (err) {
+    console.error('[sitemap]', err.message);
+  }
+  const entries = urls.map((u) =>
+    `  <url><loc>${xmlEscape(SITE_URL + u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
+  ).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -87,6 +124,20 @@ const server = http.createServer(async (req, res) => {
       if (serveStatic(res, path.join(PUBLIC_DIR, 'img'), 'favicon.svg')) return;
       return send(res, 404, 'Not Found');
     }
+    if (pathname === '/robots.txt') {
+      const body = [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin',
+        '',
+        `Sitemap: ${SITE_URL}/sitemap.xml`,
+        '',
+      ].join('\n');
+      return send(res, 200, body, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    }
+    if (pathname === '/sitemap.xml') {
+      return send(res, 200, buildSitemap(), { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' });
+    }
 
     if (pathname === '/admin' || pathname.startsWith('/admin/')) {
       return await handleAdmin(req, res, pathname, url);
@@ -101,6 +152,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/videos') {
       const page = pub.videos();
+      return sendHtml(res, page.status, page.html);
+    }
+    if (pathname === '/anuncie') {
+      const page = pub.anuncie();
       return sendHtml(res, page.status, page.html);
     }
     if (pathname === '/buscar') {
@@ -139,6 +194,7 @@ async function handleAdmin(req, res, pathname, url) {
     '^/admin/noticias$': { h: ['newsList', 'newsCreate'], m: ['GET', 'POST'] },
     '^/admin/noticias/nova$': { h: 'newsNew', m: 'GET' },
     '^/admin/noticias/(\\d+)/editar$': { h: ['newsEdit', 'newsUpdate'], m: ['GET', 'POST'] },
+    '^/admin/noticias/(\\d+)/divulgar$': { h: 'divulgacao', m: 'GET' },
     '^/admin/noticias/(\\d+)/excluir$': { h: 'newsDelete', m: 'POST' },
     '^/admin/editorias$': { h: ['categoriesList', 'categoriesCreate'], m: ['GET', 'POST'] },
     '^/admin/editorias/(\\d+)/excluir$': { h: 'categoriesDelete', m: 'POST' },
@@ -171,6 +227,6 @@ async function handleAdmin(req, res, pathname, url) {
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`✅ Portal Agência Bragança no ar: http://localhost:${PORT}`);
+  console.log(`✅ Portal Premium no ar: http://localhost:${PORT}`);
   console.log(`   Painel administrativo:    http://localhost:${PORT}/admin`);
 });
